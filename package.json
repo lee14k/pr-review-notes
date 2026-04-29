@@ -1,0 +1,81 @@
+{
+  "name": "pr-review-notes",
+  "displayName": "PR Review Notes",
+  "description": "Private per-line notes for PRs you're reviewing in VS Code",
+  "version": "0.0.1",
+  "private": true,
+  "publisher": "kaileehamre",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "prNotes.add",            "title": "PR Notes: Add note here" },
+      { "command": "prNotes.edit",           "title": "PR Notes: Edit note" },
+      { "command": "prNotes.toggleDone",     "title": "PR Notes: Toggle done" },
+      { "command": "prNotes.delete",         "title": "PR Notes: Delete note" },
+      { "command": "prNotes.reanchor",       "title": "PR Notes: Re-anchor orphaned note" },
+      { "command": "prNotes.openSidebar",    "title": "PR Notes: Open sidebar" },
+      { "command": "prNotes.archiveMerged",  "title": "PR Notes: Archive merged PRs" },
+      { "command": "prNotes.toggleShowDone", "title": "PR Notes: Toggle show done" }
+    ],
+    "keybindings": [
+      {
+        "command": "prNotes.add",
+        "key": "cmd+alt+n",
+        "mac": "cmd+alt+n",
+        "win": "ctrl+alt+n",
+        "linux": "ctrl+alt+n",
+        "when": "editorTextFocus"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        { "command": "prNotes.add", "group": "prNotes" }
+      ],
+      "view/item/context": [
+        { "command": "prNotes.edit",       "when": "view == prNotes.tree && viewItem == note" },
+        { "command": "prNotes.toggleDone", "when": "view == prNotes.tree && viewItem == note" },
+        { "command": "prNotes.delete",    "when": "view == prNotes.tree && viewItem == note" },
+        { "command": "prNotes.reanchor",  "when": "view == prNotes.tree && viewItem == orphan" }
+      ],
+      "view/title": [
+        { "command": "prNotes.toggleShowDone", "when": "view == prNotes.tree", "group": "navigation" }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "prNotes",
+          "title": "PR Notes",
+          "icon": "media/note-open.svg"
+        }
+      ]
+    },
+    "views": {
+      "prNotes": [
+        { "id": "prNotes.tree", "name": "Notes" }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "node esbuild.js --production",
+    "watch": "node esbuild.js --watch",
+    "compile-tests": "tsc -p . --outDir out",
+    "test:unit": "npm run compile-tests && mocha --config .mocharc.unit.json",
+    "test:integration": "npm run compile-tests && vscode-test",
+    "test": "npm run test:unit && npm run test:integration"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.6",
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/test-cli": "^0.0.9",
+    "@vscode/test-electron": "^2.4.0",
+    "esbuild": "^0.21.0",
+    "mocha": "^10.4.0",
+    "typescript": "^5.4.0"
+  }
+}
