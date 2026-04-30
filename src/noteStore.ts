@@ -75,9 +75,12 @@ export class NoteStore {
   }
 
   toggleDone(pr: PrInfo, id: string): Note {
-    const note = this.read(pr).notes.find(n => n.id === id);
-    if (!note) throw new Error(`Note ${id} not found`);
-    return this.updateNote(pr, id, { done: !note.done });
+    const file = this.read(pr);
+    const idx = file.notes.findIndex(n => n.id === id);
+    if (idx < 0) throw new Error(`Note ${id} not found`);
+    file.notes[idx] = { ...file.notes[idx], done: !file.notes[idx].done, updatedAt: new Date().toISOString() };
+    this.write(pr, file);
+    return file.notes[idx];
   }
 
   updatePrTitle(pr: PrInfo, title: string): void {
