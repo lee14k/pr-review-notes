@@ -30,9 +30,10 @@ suite('resolveAnchor', () => {
   });
 
   test('orphaned when multiple matches exist within window', () => {
-    const file = lines('foo', 'foo', 'foo', 'foo', 'foo');
+    // Original line was 'foo' but is now 'CHANGED'. 'foo' still appears multiple
+    // times nearby — algorithm cannot disambiguate, so orphaned.
+    const file = lines('foo', 'foo', 'CHANGED', 'foo', 'foo');
     const r = resolveAnchor(file, 3, 3, 'foo');
-    // Multiple matches in ±20 window AND in full file → orphaned
     assert.deepStrictEqual(r, { kind: 'orphaned' });
   });
 
