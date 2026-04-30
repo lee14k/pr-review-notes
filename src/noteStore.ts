@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
-import type { Note, NotesFile, PrId, PrInfo } from './types';
+import type { Note, NotesFile, PrId, PrInfo, ResolveResult } from './types';
 
 export interface NewNoteInput {
   filePath: string;
@@ -88,4 +88,46 @@ export class NoteStore {
     file.pr = { ...pr, title };
     this.write(pr, file);
   }
+}
+
+const WINDOW = 20;
+
+export function resolveAnchor(
+  fileLines: string[],
+  lineStart: number,
+  lineEnd: number,
+  anchorSnippet: string
+): ResolveResult {
+  const trimmed = anchorSnippet.trim();
+  const matches = (idx0: number) =>
+    idx0 >= 0 && idx0 < fileLines.length && fileLines[idx0].trim() === trimmed;
+
+  // 1. Original line still matches?
+  if (matches(lineStart - 1)) return { kind: 'unchanged' };
+
+  const range = lineEnd - lineStart;
+
+  // 2. Window scan ±WINDOW lines (1-indexed)
+  const winStart = Math.max(1, lineStart - WINDOW);
+  const winEnd = Math.min(fileLines.length, lineStart + WINDOW);
+  const winHits: number[] = [];
+  for (let i = winStart; i <= winEnd; i++) {
+    if (fileLines[i - 1].trim() === trimmed) winHits.push(i);
+  }
+  if (winHits.length === 1) {
+    const newStart = winHits[0];
+    return { kind: 'relocated', lineStart: newStart, lineEnd: newStart + range };
+  }
+
+  // 3. Full-file scan
+  const allHits: number[] = [];
+  for (let i = 1; i <= fileLines.length; i++) {
+    if (fileLines[i - 1].trim() === trimmed) allHits.push(i);
+  }
+  if (allHits.length === 1) {
+    const newStart = allHits[0];
+    return { kind: 'relocated', lineStart: newStart, lineEnd: newStart + range };
+  }
+
+  return { kind: 'orphaned' };
 }
