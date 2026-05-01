@@ -11,6 +11,13 @@ export interface NewNoteInput {
   text: string;
 }
 
+export class CorruptNotesFileError extends Error {
+  constructor(public readonly filePath: string, cause: unknown) {
+    super(`Corrupt notes file at ${filePath}: ${cause instanceof Error ? cause.message : String(cause)}`);
+    this.name = 'CorruptNotesFileError';
+  }
+}
+
 export class NoteStore {
   constructor(private readonly baseDir: string) {
     fs.mkdirSync(baseDir, { recursive: true });
@@ -26,7 +33,11 @@ export class NoteStore {
       return { pr, schemaVersion: 1, notes: [] };
     }
     const raw = fs.readFileSync(f, 'utf8');
-    return JSON.parse(raw) as NotesFile;
+    try {
+      return JSON.parse(raw) as NotesFile;
+    } catch (cause) {
+      throw new CorruptNotesFileError(f, cause);
+    }
   }
 
   private write(pr: PrInfo, file: NotesFile): void {

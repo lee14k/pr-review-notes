@@ -93,7 +93,13 @@ export class NotesTreeProvider implements vscode.TreeDataProvider<Item | OrphanI
   getChildren(el?: Item | OrphanItem): (Item | OrphanItem)[] {
     const pr = this.prCtx.active;
     if (!pr) return [new EmptyItem('No PR detected')];
-    const all = this.store.list(pr);
+    let all: Note[];
+    try {
+      all = this.store.list(pr);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return [new EmptyItem(`⚠ Could not load notes — ${msg}`)];
+    }
     if (all.length === 0) return [
       new HeaderItem(pr),
       new EmptyItem('No notes yet — Cmd+Alt+N on a line')

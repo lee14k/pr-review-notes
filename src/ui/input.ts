@@ -4,6 +4,16 @@ import type { NoteStore } from '../noteStore';
 import type { PrContext } from '../prContext';
 import type { Note } from '../types';
 
+async function withWriteErrors<T>(fn: () => T): Promise<T | undefined> {
+  try {
+    return fn();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    vscode.window.showErrorMessage(`PR Notes: ${msg}`);
+    return undefined;
+  }
+}
+
 export class NoteInput {
   constructor(
     private readonly store: NoteStore,
@@ -42,13 +52,13 @@ export class NoteInput {
     if (text === undefined) return;
     if (text.trim() === '') return;
 
-    this.store.addNote(pr, {
+    const created = await withWriteErrors(() => this.store.addNote(pr, {
       filePath: rel,
       lineStart, lineEnd,
       anchorSnippet: anchorLine.trim(),
       text: text.trim()
-    });
-    this.onChange();
+    }));
+    if (created) this.onChange();
   }
 
   async edit(note: Note): Promise<void> {
@@ -63,12 +73,16 @@ export class NoteInput {
       const ok = await vscode.window.showWarningMessage(
         'Delete this note?', { modal: true }, 'Delete'
       );
-      if (ok === 'Delete') this.store.deleteNote(pr, note.id);
-      this.onChange();
+      if (ok === 'Delete') {
+        const ok2 = await withWriteErrors(() => { this.store.deleteNote(pr, note.id); return true as const; });
+        if (ok2) this.onChange();
+      } else {
+        this.onChange();
+      }
       return;
     }
-    this.store.updateNote(pr, note.id, { text: text.trim() });
-    this.onChange();
+    const updated = await withWriteErrors(() => this.store.updateNote(pr, note.id, { text: text.trim() }));
+    if (updated) this.onChange();
   }
 
   async delete(note: Note): Promise<void> {
@@ -78,16 +92,16 @@ export class NoteInput {
       'Delete this note?', { modal: true }, 'Delete'
     );
     if (ok === 'Delete') {
-      this.store.deleteNote(pr, note.id);
-      this.onChange();
+      const ok2 = await withWriteErrors(() => { this.store.deleteNote(pr, note.id); return true as const; });
+      if (ok2) this.onChange();
     }
   }
 
   toggleDone(note: Note): void {
     const pr = this.prCtx.active;
     if (!pr) return;
-    this.store.toggleDone(pr, note.id);
-    this.onChange();
+    void withWriteErrors(() => { this.store.toggleDone(pr, note.id); return true as const; })
+      .then(ok => { if (ok) this.onChange(); });
   }
 
   async reanchorOrphan(note: Note): Promise<void> {
@@ -105,11 +119,11 @@ export class NoteInput {
     const lineStart = editor.selection.start.line + 1;
     const lineEnd = editor.selection.end.line + 1;
     const anchorLine = editor.document.lineAt(editor.selection.start.line).text;
-    this.store.updateNote(pr, note.id, {
+    const updated = await withWriteErrors(() => this.store.updateNote(pr, note.id, {
       lineStart, lineEnd,
       anchorSnippet: anchorLine.trim(),
       orphaned: false
-    });
-    this.onChange();
+    }));
+    if (updated) this.onChange();
   }
 }

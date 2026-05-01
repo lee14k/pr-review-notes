@@ -106,4 +106,10 @@ suite('NoteStore', () => {
     assert.ok(fs.existsSync(path.join(dir, 'acme__widgets__42.json')));
     assert.ok(fs.existsSync(path.join(dir, 'acme__widgets__99.json')));
   });
+
+  test('list throws CorruptNotesFileError on malformed JSON', () => {
+    const filePath = path.join(dir, 'acme__widgets__42.json');
+    fs.writeFileSync(filePath, '{ not valid json', 'utf8');
+    assert.throws(() => store.list(PR), /CorruptNotesFileError|Corrupt notes file/);
+  });
 });

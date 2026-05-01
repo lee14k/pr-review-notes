@@ -64,4 +64,23 @@ export function registerCommands(ctx: vscode.ExtensionContext, w: Wiring): void 
     const { archiveMerged } = await import('./archive.js');
     await archiveMerged(w.archiveBaseDir, w.repoRoot());
   });
+
+  const findNote = (id: string): Note | undefined => {
+    const pr = w.prCtx.active;
+    if (!pr) return undefined;
+    return w.store.list(pr).find(n => n.id === id);
+  };
+
+  reg('prNotes._actEdit', async (id: string) => {
+    const n = findNote(id);
+    if (n) await w.input.edit(n);
+  });
+  reg('prNotes._actToggleDone', (id: string) => {
+    const n = findNote(id);
+    if (n) w.input.toggleDone(n);
+  });
+  reg('prNotes._actDelete', async (id: string) => {
+    const n = findNote(id);
+    if (n) await w.input.delete(n);
+  });
 }

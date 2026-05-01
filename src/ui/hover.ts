@@ -20,9 +20,14 @@ export class NotesHoverProvider implements vscode.HoverProvider {
     if (notes.length === 0) return undefined;
 
     const md = new vscode.MarkdownString(undefined, true);
-    md.isTrusted = false;
+    md.isTrusted = true;
+    md.supportHtml = false;
     for (const n of notes) {
-      md.appendMarkdown(`**${n.done ? '☑' : '☐'} L${n.lineStart}** — ${n.text}\n\n`);
+      const args = encodeURIComponent(JSON.stringify(n.id));
+      const editLink = `[Edit](command:prNotes._actEdit?${args})`;
+      const doneLink = `[${n.done ? 'Mark open' : 'Mark done'}](command:prNotes._actToggleDone?${args})`;
+      const deleteLink = `[Delete](command:prNotes._actDelete?${args})`;
+      md.appendMarkdown(`**${n.done ? '☑' : '☐'} L${n.lineStart}** — ${n.text}\n\n${editLink}  ·  ${doneLink}  ·  ${deleteLink}\n\n`);
     }
     return new vscode.Hover(md);
   }
