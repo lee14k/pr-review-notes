@@ -14,6 +14,7 @@ export interface Wiring {
   decos: DecorationManager;
   input: NoteInput;
   repoRoot: () => string | undefined;
+  archiveBaseDir: string;
 }
 
 export function registerCommands(ctx: vscode.ExtensionContext, w: Wiring): void {
@@ -60,7 +61,7 @@ export function registerCommands(ctx: vscode.ExtensionContext, w: Wiring): void 
   });
 
   reg('prNotes.archiveMerged', async () => {
-    // Wired up in Task 13 (archive.ts). Until then this is a no-op.
-    vscode.window.showInformationMessage('PR Notes: archiveMerged not yet implemented (Task 13).');
+    const { archiveMerged } = await import('./archive.js');
+    await archiveMerged(w.archiveBaseDir, w.repoRoot());
   });
 }

@@ -33,7 +33,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     decos?.applyAll();
   });
 
-  registerCommands(context, { store, prCtx, tree, decos, input, repoRoot });
+  registerCommands(context, { store, prCtx, tree, decos, input, repoRoot, archiveBaseDir: baseDir });
 
   const reanchorOnOpen = (doc: vscode.TextDocument) => {
     const pr = prCtx?.active;
