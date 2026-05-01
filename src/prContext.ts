@@ -61,9 +61,36 @@ export class PrContext {
     }
   }
 
+  private extDisposable?: vscode.Disposable;
+
+  async start(): Promise<void> {
+    await this.refresh();
+    const ext = vscode.extensions.getExtension('GitHub.vscode-pull-request-github');
+    if (ext) {
+      if (!ext.isActive) { try { await ext.activate(); } catch { /* ignore */ } }
+      const api: any = ext.exports;
+      if (api?.onDidChangeActivePullRequest) {
+        this.extDisposable = api.onDidChangeActivePullRequest(() => { void this.refresh(); });
+      }
+    }
+  }
+
   private async fromGithubExtension(): Promise<PrInfo | undefined> {
-    // Filled in in Task 6.
-    return undefined;
+    const ext = vscode.extensions.getExtension('GitHub.vscode-pull-request-github');
+    if (!ext) return undefined;
+    if (!ext.isActive) {
+      try { await ext.activate(); } catch { return undefined; }
+    }
+    const api: any = ext.exports;
+    if (!api || typeof api.getActivePullRequest !== 'function') return undefined;
+    const pr = api.getActivePullRequest();
+    if (!pr) return undefined;
+    const owner = pr.base?.repositoryCloneUrl?.owner;
+    const repo = pr.base?.repositoryCloneUrl?.repositoryName;
+    if (typeof owner !== 'string' || typeof repo !== 'string' || typeof pr.number !== 'number') {
+      return undefined;
+    }
+    return { owner, repo, number: pr.number, title: pr.title ?? '' };
   }
 
   private async fromFallback(): Promise<PrInfo | undefined> {
@@ -79,7 +106,10 @@ export class PrContext {
     return { owner: parsed.owner, repo: parsed.repo, number: pr.number, title: pr.title };
   }
 
-  dispose(): void { this.emitter.dispose(); }
+  dispose(): void {
+    this.extDisposable?.dispose();
+    this.emitter.dispose();
+  }
 }
 
 function prInfoEqual(a: PrInfo | undefined, b: PrInfo | undefined): boolean {
