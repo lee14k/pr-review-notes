@@ -52,7 +52,7 @@ suite('resolveAnchor', () => {
     assert.deepStrictEqual(r, { kind: 'unchanged' });
   });
 
-  test('window scan picks the unique closer match before global', () => {
+  test('window scan: unique in-window match resolves without full-file scan', () => {
     // Snippet appears within window once, and once outside window — pick the in-window one
     const noisy = Array.from({ length: 60 }, (_, i) => `line ${i}`);
     noisy[10] = 'TARGET';

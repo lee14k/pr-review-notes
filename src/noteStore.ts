@@ -112,6 +112,7 @@ export function resolveAnchor(
   const winEnd = Math.min(fileLines.length, lineStart + WINDOW);
   const winHits: number[] = [];
   for (let i = winStart; i <= winEnd; i++) {
+    if (i === lineStart) continue; // step 1 already established this doesn't match
     if (fileLines[i - 1].trim() === trimmed) winHits.push(i);
   }
   if (winHits.length === 1) {
