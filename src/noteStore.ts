@@ -88,6 +88,23 @@ export class NoteStore {
     file.pr = { ...pr, title };
     this.write(pr, file);
   }
+
+  applyResolve(pr: PrInfo, id: string, result: ResolveResult): Note {
+    if (result.kind === 'unchanged') {
+      const cur = this.read(pr).notes.find(n => n.id === id);
+      if (!cur) throw new Error(`Note ${id} not found`);
+      return cur;
+    }
+    if (result.kind === 'relocated') {
+      return this.updateNote(pr, id, {
+        lineStart: result.lineStart,
+        lineEnd: result.lineEnd,
+        orphaned: false
+      });
+    }
+    // orphaned
+    return this.updateNote(pr, id, { orphaned: true });
+  }
 }
 
 const WINDOW = 20;

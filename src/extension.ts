@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as os from 'os';
-import { NoteStore } from './noteStore';
+import { NoteStore, resolveAnchor } from './noteStore';
 import { PrContext } from './prContext';
 import { NotesTreeProvider } from './ui/treeProvider';
 import { DecorationManager } from './ui/decorations';
@@ -35,9 +35,35 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   registerCommands(context, { store, prCtx, tree, decos, input, repoRoot });
 
-  // Re-apply decorations when files open or the active editor changes.
+  const reanchorOnOpen = (doc: vscode.TextDocument) => {
+    const pr = prCtx?.active;
+    const root = repoRoot();
+    if (!pr || !root || doc.uri.scheme !== 'file') return;
+    const rel = path.relative(root, doc.uri.fsPath).split(path.sep).join('/');
+    if (rel.startsWith('..')) return;
+    const lines = doc.getText().split(/\r?\n/);
+    const notes = store.list(pr).filter(n => n.filePath === rel);
+    let changed = false;
+    for (const n of notes) {
+      const r = resolveAnchor(lines, n.lineStart, n.lineEnd, n.anchorSnippet);
+      if (r.kind !== 'unchanged') {
+        store.applyResolve(pr, n.id, r);
+        changed = true;
+      }
+    }
+    if (changed) {
+      tree.refresh();
+    }
+    // Re-apply decorations for any visible editor showing this document.
+    for (const editor of vscode.window.visibleTextEditors) {
+      if (editor.document.uri.toString() === doc.uri.toString()) decos?.applyTo(editor);
+    }
+  };
+
+  // Re-anchor notes when files open or change, and re-apply decorations on editor switch.
   context.subscriptions.push(
-    vscode.workspace.onDidOpenTextDocument(() => decos?.applyAll()),
+    vscode.workspace.onDidOpenTextDocument(reanchorOnOpen),
+    vscode.workspace.onDidChangeTextDocument(e => reanchorOnOpen(e.document)),
     vscode.window.onDidChangeActiveTextEditor(e => e && decos?.applyTo(e)),
   );
 
@@ -45,7 +71,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   prCtx.onDidChange(pr => { if (pr) store.updatePrTitle(pr, pr.title); });
 
   await prCtx.start();
-  decos.applyAll();
+
+  // Re-anchor notes for any documents already open at activation.
+  for (const editor of vscode.window.visibleTextEditors) {
+    reanchorOnOpen(editor.document);
+  }
 }
 
 export function deactivate(): void {
