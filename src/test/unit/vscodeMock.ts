@@ -10,7 +10,12 @@ class EventEmitter<T> {
 
   readonly event = (listener: (e: T) => unknown) => {
     this.listeners.push(listener);
-    return { dispose: () => undefined };
+    return {
+      dispose: () => {
+        const i = this.listeners.indexOf(listener);
+        if (i >= 0) this.listeners.splice(i, 1);
+      }
+    };
   };
 
   fire(data: T): void {

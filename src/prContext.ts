@@ -12,8 +12,9 @@ export function parseRepoFromRemote(url: string): { owner: string; repo: string 
   // git@github.com:owner/repo(.git)?
   const ssh = /^git@github\.com:([^/]+)\/([^/]+?)(?:\.git)?$/.exec(url);
   if (ssh) return { owner: ssh[1], repo: ssh[2] };
-  // https://github.com/owner/repo(.git)?
-  const https = /^https?:\/\/github\.com\/([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(url);
+  // Strip embedded credentials before matching https://github.com/
+  const stripped = url.replace(/^(https?:\/\/)[^@/]+@/, '$1');
+  const https = /^https?:\/\/github\.com\/([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(stripped);
   if (https) return { owner: https[1], repo: https[2] };
   return null;
 }
@@ -27,7 +28,7 @@ async function ghPrView(cwd: string): Promise<GhPrViewJson | null> {
   try {
     const { stdout } = await exec('gh', ['pr', 'view', '--json', 'number,title'], { cwd });
     const parsed = JSON.parse(stdout) as GhPrViewJson;
-    if (typeof parsed.number !== 'number') return null;
+    if (typeof parsed.number !== 'number' || typeof parsed.title !== 'string') return null;
     return parsed;
   } catch {
     return null;

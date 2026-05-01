@@ -30,6 +30,13 @@ suite('parseRepoFromRemote', () => {
     );
   });
 
+  test('strips credentials from https URL', () => {
+    assert.deepStrictEqual(
+      parseRepoFromRemote('https://x-access-token:abc123@github.com/acme/widgets.git'),
+      { owner: 'acme', repo: 'widgets' }
+    );
+  });
+
   test('returns null for non-GitHub URL', () => {
     assert.strictEqual(parseRepoFromRemote('https://gitlab.com/acme/widgets.git'), null);
   });
