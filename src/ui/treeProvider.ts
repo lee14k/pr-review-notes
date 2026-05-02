@@ -76,9 +76,14 @@ export class NotesTreeProvider implements vscode.TreeDataProvider<Item | OrphanI
   readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
 
   private showDone = false;
+  private readonly disposables: vscode.Disposable[] = [];
 
   constructor(private readonly store: NoteStore, private readonly prCtx: PrContext) {
-    prCtx.onDidChange(() => this.refresh());
+    this.disposables.push(prCtx.onDidChange(() => this.refresh()));
+  }
+
+  dispose(): void {
+    this.disposables.forEach(d => d.dispose());
   }
 
   refresh(): void { this._onDidChangeTreeData.fire(); }

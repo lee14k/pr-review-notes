@@ -21,7 +21,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   const tree = new NotesTreeProvider(store, prCtx);
   const treeView = vscode.window.createTreeView('prNotes.tree', { treeDataProvider: tree });
-  context.subscriptions.push(treeView);
+  context.subscriptions.push(treeView, tree);
 
   decos = new DecorationManager(context.extensionUri, store, prCtx, repoRoot);
 
@@ -60,15 +60,32 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }
   };
 
-  // Re-anchor notes when files open or change, and re-apply decorations on editor switch.
+  const reanchorOnChange = (e: vscode.TextDocumentChangeEvent) => {
+    const pr = prCtx?.active;
+    const root = repoRoot();
+    if (!pr || !root || e.document.uri.scheme !== 'file') return;
+    const rel = path.relative(root, e.document.uri.fsPath).split(path.sep).join('/');
+    if (rel.startsWith('..')) return;
+    const notes = store.list(pr).filter(n => n.filePath === rel);
+    if (notes.length === 0) return;
+    // Only run reanchor if any content change overlaps any noted line range.
+    const overlaps = e.contentChanges.some(c =>
+      notes.some(n => c.range.start.line + 1 <= n.lineEnd && c.range.end.line + 1 >= n.lineStart - 1)
+    );
+    if (!overlaps) return;
+    reanchorOnOpen(e.document);
+  };
+
+  // Re-anchor notes when files open or change.
   context.subscriptions.push(
     vscode.workspace.onDidOpenTextDocument(reanchorOnOpen),
-    vscode.workspace.onDidChangeTextDocument(e => reanchorOnOpen(e.document)),
-    vscode.window.onDidChangeActiveTextEditor(e => e && decos?.applyTo(e)),
+    vscode.workspace.onDidChangeTextDocument(reanchorOnChange),
   );
 
   // Keep PR title in sync.
-  prCtx.onDidChange(pr => { if (pr) store.updatePrTitle(pr, pr.title); });
+  context.subscriptions.push(
+    prCtx.onDidChange(pr => { if (pr) store.updatePrTitle(pr, pr.title); })
+  );
 
   await prCtx.start();
 
