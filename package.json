@@ -18,7 +18,8 @@
       { "command": "prNotes.reanchor",       "title": "PR Notes: Re-anchor orphaned note" },
       { "command": "prNotes.openSidebar",    "title": "PR Notes: Open sidebar" },
       { "command": "prNotes.archiveMerged",  "title": "PR Notes: Archive merged PRs" },
-      { "command": "prNotes.toggleShowDone", "title": "PR Notes: Toggle show done" }
+      { "command": "prNotes.toggleShowDone", "title": "PR Notes: Toggle show done" },
+      { "command": "prNotes.showOutput", "title": "PR Notes: Show diagnostic output" }
     ],
     "keybindings": [
       {

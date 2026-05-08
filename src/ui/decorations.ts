@@ -14,7 +14,7 @@ export class DecorationManager {
     private readonly extensionUri: vscode.Uri,
     private readonly store: NoteStore,
     private readonly prCtx: PrContext,
-    private readonly repoRoot: () => string | undefined
+    private readonly repoRoot: (doc?: vscode.TextDocument) => string | undefined
   ) {
     const icon = (name: string) => vscode.Uri.joinPath(this.extensionUri, 'media', name);
     this.open = vscode.window.createTextEditorDecorationType({ gutterIconPath: icon('note-open.svg'), gutterIconSize: 'contain' });
@@ -33,7 +33,7 @@ export class DecorationManager {
 
   applyTo(editor: vscode.TextEditor): void {
     const pr = this.prCtx.active;
-    const root = this.repoRoot();
+    const root = this.repoRoot(editor.document);
     if (!pr || !root) {
       editor.setDecorations(this.open, []);
       editor.setDecorations(this.done, []);

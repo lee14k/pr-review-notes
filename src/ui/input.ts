@@ -18,7 +18,7 @@ export class NoteInput {
   constructor(
     private readonly store: NoteStore,
     private readonly prCtx: PrContext,
-    private readonly repoRoot: () => string | undefined,
+    private readonly repoRoot: (doc?: vscode.TextDocument) => string | undefined,
     private readonly onChange: () => void
   ) {}
 
@@ -28,7 +28,7 @@ export class NoteInput {
       vscode.window.showWarningMessage('PR Notes: no active PR detected.');
       return;
     }
-    const root = this.repoRoot();
+    const root = this.repoRoot(editor.document);
     if (!root) {
       vscode.window.showWarningMessage('PR Notes: no workspace folder.');
       return;
@@ -112,7 +112,7 @@ export class NoteInput {
       vscode.window.showWarningMessage('PR Notes: open the file and place cursor on the desired line first.');
       return;
     }
-    const root = this.repoRoot();
+    const root = this.repoRoot(editor.document);
     if (!root) return;
     // For v1, keep filePath unchanged on re-anchor; only update lines and anchor.
     // (If file was renamed, user should delete + re-add.)

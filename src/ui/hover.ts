@@ -7,12 +7,12 @@ export class NotesHoverProvider implements vscode.HoverProvider {
   constructor(
     private readonly store: NoteStore,
     private readonly prCtx: PrContext,
-    private readonly repoRoot: () => string | undefined
+    private readonly repoRoot: (doc?: vscode.TextDocument) => string | undefined
   ) {}
 
   provideHover(doc: vscode.TextDocument, position: vscode.Position): vscode.ProviderResult<vscode.Hover> {
     const pr = this.prCtx.active;
-    const root = this.repoRoot();
+    const root = this.repoRoot(doc);
     if (!pr || !root) return undefined;
     const rel = path.relative(root, doc.uri.fsPath).split(path.sep).join('/');
     const line1 = position.line + 1;

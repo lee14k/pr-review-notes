@@ -13,7 +13,7 @@ export interface Wiring {
   tree: NotesTreeProvider;
   decos: DecorationManager;
   input: NoteInput;
-  repoRoot: () => string | undefined;
+  repoRoot: (doc?: vscode.TextDocument) => string | undefined;
   archiveBaseDir: string;
 }
 
@@ -63,6 +63,11 @@ export function registerCommands(ctx: vscode.ExtensionContext, w: Wiring): void 
   reg('prNotes.archiveMerged', async () => {
     const { archiveMerged } = await import('./archive.js');
     await archiveMerged(w.archiveBaseDir, w.repoRoot());
+  });
+
+  reg('prNotes.showOutput', () => {
+    w.prCtx.showOutput();
+    void w.prCtx.refresh();
   });
 
   const findNote = (id: string): Note | undefined => {
